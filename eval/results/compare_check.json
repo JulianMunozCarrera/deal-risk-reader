@@ -1,0 +1,24 @@
+{
+  "name is on the page given": {
+    "right": 55,
+    "out_of": 55
+  },
+  "sentence starts on the page given": {
+    "right": 46,
+    "out_of": 46
+  },
+  "added sentence is not in the old report": {
+    "right": 17,
+    "out_of": 17
+  },
+  "removed sentence is not in the new report": {
+    "right": 5,
+    "out_of": 5
+  },
+  "labels": {
+    "new": 1,
+    "changed": 5,
+    "reworded": 4,
+    "same": 18
+  }
+}
