@@ -1,0 +1,20 @@
+[
+  {
+    "company": "Loblaw",
+    "year": 2024,
+    "file": "loblaw_2024.pdf",
+    "url": "https://dis-prod.assetful.loblaw.ca/content/dam/loblaw-companies-limited/creative-assets/loblaw-ca/investor-relations-reports/annual/2024/LCL_2024_AR.pdf",
+    "risk_pages": [58, 69],
+    "risks_start": "12.1 Operating Risks and Risk Management",
+    "risks_end": "13. Related Party Transactions"
+  },
+  {
+    "company": "Loblaw",
+    "year": 2025,
+    "file": "loblaw_2025.pdf",
+    "url": "https://dis-prod.assetful.loblaw.ca/content/dam/loblaw-companies-limited/creative-assets/loblaw-ca/investor-relations-reports/annual/2025/LCL_2025%20Annual%20Report.pdf",
+    "risk_pages": [59, 71],
+    "risks_start": "11.1 Operating Risks and Risk Management",
+    "risks_end": "12. Related Party Transactions"
+  }
+]
