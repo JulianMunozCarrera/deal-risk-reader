@@ -1,0 +1,15 @@
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "--doctest-modules backend/app/read_pdf.py backend/app/answer.py backend/tests"
+pythonpath = ["backend", "backend/tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
