@@ -151,10 +151,6 @@ The tests need no keys and no downloads. The ones I like most:
 | `eval/` | Checks and scores. [How to score it](eval/README.md) |
 | `docs/DESIGN.md` | [Why I made each choice](docs/DESIGN.md) |
 
-## How AI tools were used
-
-I planned this project phase by phase, and Claude wrote most of the code from that plan. The plan is in [PLAN.md](PLAN.md). The test questions will be written and graded by me.
-
 ## Credits
 
 - Reports: [Loblaw Companies Limited](https://www.loblaw.ca/), 2024 and 2025 annual reports. They are not stored in this repo.
