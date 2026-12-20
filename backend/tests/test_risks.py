@@ -103,12 +103,72 @@ def test_odd_spaces_in_a_pdf_are_not_a_change():
 
 def test_score_with_a_fake_quote_is_thrown_away(settings):
     reply = risks.Score(
-        type="debt", seriousness=3, reason="It owes money.", quote="we owe more than anyone else"
+        type="debt", seriousness="3", reason="It owes money.", quote="we owe more than anyone else"
     )
     debt = risk("Debt", 3, "We owe a lot of money to our banks.")
     assert risks.score_risk(debt, FakeClient(reply), settings, model.Usage()) is None
     reply = reply.model_copy(update={"quote": "owe a lot of money to our banks"})
-    assert risks.score_risk(debt, FakeClient(reply), settings, model.Usage())["quote_page"] == 3
+    scored = risks.score_risk(debt, FakeClient(reply), settings, model.Usage())
+    assert scored["quote_page"] == 3 and scored["seriousness"] == 3
+
+
+def test_a_refused_quote_gets_one_second_chance(settings):
+    """The first quote skips the middle of the sentence. The second one is exact."""
+    debt = risk("Debt", 3, "We owe a lot of money to our banks, which in turn could hurt our results.")
+    make = lambda quote: risks.Score(type="debt", seriousness="3", reason="It owes money.", quote=quote)  # noqa: E731
+    skipped, exact = "We owe a lot of money, which in turn could hurt", "which in turn could hurt our results"
+    replies = [make(skipped), make(exact)]
+    client, usage, refused = FakeClient(lambda data: replies.pop(0)), model.Usage(), []
+    assert risks.score_risk(debt, client, settings, usage, refused)["quote"] == exact
+    assert refused == [{"name": "Debt", "quote": skipped}]
+    assert usage.tokens_in == 200, "both calls are paid for, so both are counted"
+    # The refused quote is never put in the instructions
+    assert skipped not in client.sent[1]["instructions"]
+
+    client = FakeClient(make(skipped))
+    assert risks.score_risk(debt, client, settings, usage, refused) is None
+    assert len(client.sent) == 2, "two tries, then it gives up"
+
+
+def test_the_same_text_keeps_its_score():
+    score = {
+        "type": "debt",
+        "seriousness": 4,
+        "reason": "x",
+        "quote": "we owe a lot of money",
+        "quote_page": 3,
+    }
+    old = {**risk("Debt", 3, "In 2024 we owe a lot of money to our banks."), "score": score}
+    moved = risk("Debt", 5, "In 2025 we owe a lot of money to our banks.")
+    assert risks.same_score(old, moved) == {**score, "quote_page": 5}, "only the date and the page moved"
+    edited = risk("Debt", 5, "In 2025 we owe a lot of money to our new banks.")
+    assert risks.same_score(old, edited) is None, "one new word means it is scored again"
+    assert risks.same_score({**old, "score": None}, moved) is None
+
+
+UNSUPPORTED = {
+    "minimum",
+    "maximum",
+    "multipleOf",
+    "minLength",
+    "maxLength",
+    "pattern",
+    "format",
+    "minItems",
+    "maxItems",
+}
+
+
+def test_answer_shapes_only_use_what_azure_supports():
+    from app.answer import Answer
+
+    def keys(thing):
+        if isinstance(thing, dict):
+            return set(thing) | {k for value in thing.values() for k in keys(value)}
+        return {k for item in thing for k in keys(item)} if isinstance(thing, list) else set()
+
+    for shape in (Answer, risks.Score, risks.Change):
+        assert not keys(shape.model_json_schema()) & UNSUPPORTED
 
 
 def test_better_or_worse_needs_proof_from_both_years(settings):

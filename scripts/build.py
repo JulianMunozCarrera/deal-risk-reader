@@ -4,10 +4,13 @@
     python scripts/build.py --azure    risk pages go through Document Intelligence,
                                        then embeddings, AI Search and the AI scorecard
 
-Results from Azure are saved, so running it again does not pay again.
+The pages and embeddings from Azure are saved, so running it again does not pay for them again.
+The scorecard is asked again each time. That costs about one or two cents.
 """
 
 import argparse
+import hashlib
+import json
 import pathlib
 import sys
 
@@ -23,46 +26,84 @@ from app.read_pdf import read_local, read_with_azure  # noqa: E402
 
 
 def read(report, settings, azure):
-    """The whole report as text. With Azure, the risk pages are read by Document Intelligence."""
+    """Gives back two versions of the report.
+
+    plain   always read on this computer. The risks and the comparison come from this one,
+            because it can see bold names, and the result is the same with or without Azure.
+    best    for search and answers. With Azure, Document Intelligence reads the risk pages.
+    """
     path = DATA / "reports" / report["file"]
     if not path.exists():
         raise SystemExit(f"Missing {path.name}. Run python3 scripts/get_reports.py first.")
-    pages = {p["page"]: p for p in read_local(path, 1, 10_000)}
+    plain = read_local(path, 1, 10_000)
+    pages = {p["page"]: p for p in plain}
     if azure:
         first, last = report["risk_pages"]
         print(f"  Document Intelligence: {last - first + 1} pages (the free tier has 500 a month)")
         for page in read_with_azure(path, first, last, settings, DATA / "pages" / str(report["year"])):
-            # It does not mark bold text, so the risk names still come from the local reader
             names = [b["lead"] for b in pages[page["page"]]["blocks"] if b["kind"] == "text" and b["lead"]]
             for block in page["blocks"]:
                 if block["kind"] == "text":
                     block["lead"] = next((n for n in names if block["text"].startswith(n)), "")
             pages[page["page"]] = page
-    return {
-        "company": report["company"],
-        "year": report["year"],
-        "reader": "azure" if azure else "local",
-        "pages": [pages[n] for n in sorted(pages)],
-    }
+    about = {"company": report["company"], "year": report["year"]}
+    return {**about, "pages": plain}, {**about, "pages": [pages[n] for n in sorted(pages)]}
 
 
-def ai_layer(old, new, rows, settings, client):
-    """Scorecard and better or worse. One short call for each risk."""
-    usage = model.Usage()
+def get_vectors(chunks, settings, client, usage):
+    """One list of numbers for each piece. Paid for again only if the text or the model changed."""
+    path = store.OUT / "vectors.npy"
+    made_from = {"model": settings.embed, "texts": [f"{c['section']}\n{c['text']}" for c in chunks]}
+    mark = hashlib.sha256(json.dumps(made_from).encode()).hexdigest()
+    if path.exists() and store.load("vectors.json") == mark:
+        return np.load(path).tolist()
+    vectors = model.embed(client, settings, made_from["texts"], usage)
+    np.save(path, np.array(vectors, dtype=np.float32))
+    store.save("vectors.json", mark)
+    return vectors
+
+
+def ai_layer(old, new, rows, settings, client, usage):
+    """Scorecard and better or worse. One short call for each risk, two if a quote was refused."""
+    refused, total, first_try, proven = [], 0, 0, 0
+
+    def count(result, before):
+        nonlocal total, first_try, proven
+        total += 1
+        proven += result is not None
+        first_try += len(refused) == before
+        return result
+
     for year, found in ((old["year"], old["risks"]), (new["year"], new["risks"])):
         for risk in found:
-            risk["score"] = risks.score_risk(risk, client, settings, usage)
-            print(f"  {year} {risk['name']}: {(risk['score'] or {}).get('seriousness', 'quote failed')}")
+            if year == new["year"]:
+                twin = next((r for r in old["risks"] if r["name"] == risk["name"]), None)
+                risk["score"] = risks.same_score(twin, risk) if twin else None
+                if risk["score"]:
+                    print(
+                        f"  {year} {risk['name']}: {risk['score']['seriousness']} (same text as {old['year']})"
+                    )
+                    continue
+            before = len(refused)
+            risk["score"] = count(risks.score_risk(risk, client, settings, usage, refused), before)
+            print(
+                f"  {year} {risk['name']}: {(risk['score'] or {}).get('seriousness', 'quote refused twice')}"
+            )
     for row in rows:
         if row["label"] == "changed":
-            before = next(
+            was = next(
                 r
                 for r in old["risks"]
                 if r["page"] == row["old_page"] and r["name"] == (row["old_name"] or row["name"])
             )
-            after = next(r for r in new["risks"] if r["page"] == row["new_page"] and r["name"] == row["name"])
-            row["judgement"] = risks.judge_change(before, after, client, settings, usage)
-    return usage
+            now = next(r for r in new["risks"] if r["page"] == row["new_page"] and r["name"] == row["name"])
+            before = len(refused)
+            row["judgement"] = count(risks.judge_change(was, now, client, settings, usage, refused), before)
+            print(
+                f"  Change in {row['name']}: {(row['judgement'] or {}).get('direction', 'quote refused twice')}"
+            )
+    store.save("refused.json", refused)
+    print(f"  Quotes proven: {first_try} of {total} on the first try, {proven} of {total} in the end")
 
 
 def main():
@@ -76,12 +117,11 @@ def main():
     chunks, years = [], []
     for report in store.reports():
         print(f"{report['company']} {report['year']}")
-        text = read(report, settings, azure)
-        store.save(f"report_{report['year']}.json", text)
-        found = risks.list_risks(text, report["risks_start"], report["risks_end"])
-        chunks += chunk_report(text)
+        plain, best = read(report, settings, azure)
+        found = risks.list_risks(plain, report["risks_start"], report["risks_end"])
+        chunks += chunk_report(best)
         years.append({"company": report["company"], "year": report["year"], "risks": found})
-        print(f"  {len(text['pages'])} pages, {len(found)} named risks")
+        print(f"  {len(plain['pages'])} pages, {len(found)} named risks")
     old, new = sorted(years, key=lambda y: y["year"])[-2:]
     rows = risks.compare(old["risks"], new["risks"])
     store.save("chunks.json", chunks)
@@ -89,12 +129,10 @@ def main():
     if azure:
         client = openai_client(settings)
         usage = model.Usage()
-        vectors = model.embed(client, settings, [f"{c['section']}\n{c['text']}" for c in chunks], usage)
-        np.save(store.OUT / "vectors.npy", np.array(vectors, dtype=np.float32))
+        vectors = get_vectors(chunks, settings, client, usage)
         index.make_index(settings, len(vectors[0]))
         index.upload(settings, chunks, vectors)
-        more = ai_layer(old, new, rows, settings, client)
-        usage.tokens_in, usage.tokens_out = more.tokens_in, more.tokens_out
+        ai_layer(old, new, rows, settings, client, usage)
         print(f"  {usage}, dollars: {usage.dollars(settings)}")
 
     for year in (old, new):

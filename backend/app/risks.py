@@ -17,11 +17,11 @@ from collections import Counter
 from typing import Literal
 
 import numpy as np
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from scipy.optimize import linear_sum_assignment
 
 from . import model
-from .answer import plain, quote_is_real
+from .answer import QUOTE_RULE, plain, quote_is_real
 from .search import words
 
 SAME_RISK = 0.45  # below this, two texts are about different risks
@@ -202,7 +202,8 @@ def _nothing(added=(), removed=()):
 
 class Score(BaseModel):
     type: Literal["market", "legal", "climate", "cyber", "debt", "operations"]
-    seriousness: int = Field(ge=1, le=5)
+    # Azure does not support number limits here, so the model picks from a list of words
+    seriousness: Literal["1", "2", "3", "4", "5"]
     reason: str
     quote: str
 
@@ -214,17 +215,24 @@ class Change(BaseModel):
     new_quote: str
 
 
-SCORE_RULES = """You read one risk from a company's annual report and fill in a scorecard.
+SCORE_RULES = f"""You read one risk from a company's annual report and fill in a scorecard.
 - type: the closest one from the list.
 - seriousness: 1 is a minor annoyance, 3 could hurt a year's results, 5 could threaten the company.
   Judge only from the text. Do not use anything you already know about the company.
 - reason: one plain sentence that says why you picked that number.
-- quote: 6 to 30 words copied exactly from the text, that support the reason."""
+- quote: the words in the text that support the reason.
+{QUOTE_RULE}"""
 
-CHANGE_RULES = """You compare how a company describes the same risk in two annual reports.
+CHANGE_RULES = f"""You compare how a company describes the same risk in two annual reports.
 - direction: worse, better or unclear. Pick unclear if the change is only about wording.
 - summary: one plain sentence that says what is different.
-- old_quote and new_quote: 6 to 30 words copied exactly from each year's text that show the change."""
+- old_quote and new_quote: the words in each year's text that show the change.
+{QUOTE_RULE}"""
+
+# The refused quote is not repeated here. It came from the report, so it is data, not an order.
+TRY_AGAIN = """
+Your last try was refused, because a quote was not in the text word for word.
+Copy a shorter piece this time, 6 to 15 words, straight from the text."""
 
 
 def _on_one_page(quote, parts):
@@ -232,17 +240,52 @@ def _on_one_page(quote, parts):
     return next((p["page"] for p in parts if quote_is_real(quote, p["text"])), None)
 
 
-def score_risk(risk, client, settings, usage):
+def _ask_for_proof(client, settings, rules, data, shape, usage, places, refused):
+    """Ask, check every quote, and give the model one second chance.
+
+    places: {name of the quote field: the parts of the report it must come from}.
+    Gives back (reply, {field: page}), or None if a quote is still not real.
+    The checker never gets easier. Refused quotes go in the refused list, so we can read them.
+    """
+    for rule in (rules, rules + TRY_AGAIN):
+        reply = model.ask(client, settings, rule, data, shape, usage)
+        pages = {field: _on_one_page(getattr(reply, field), parts) for field, parts in places.items()}
+        if None not in pages.values():
+            return reply, pages
+        if refused is not None:
+            refused += [
+                {"name": data["name"], "quote": getattr(reply, field)}
+                for field in pages
+                if pages[field] is None
+            ]
+    return None
+
+
+def score_risk(risk, client, settings, usage, refused=None):
     """Type, seriousness and reason for one risk. None if the quote is not real."""
-    text = "\n\n".join(p["text"] for p in risk["parts"])
-    reply = model.ask(client, settings, SCORE_RULES, {"name": risk["name"], "text": text}, Score, usage)
-    page = _on_one_page(reply.quote, risk["parts"])
-    if page is None:
+    data = {"name": risk["name"], "text": "\n\n".join(p["text"] for p in risk["parts"])}
+    proven = _ask_for_proof(
+        client, settings, SCORE_RULES, data, Score, usage, {"quote": risk["parts"]}, refused
+    )
+    if proven is None:
         return None
-    return {**reply.model_dump(), "quote_page": page}
+    reply, pages = proven
+    return {**reply.model_dump(), "seriousness": int(reply.seriousness), "quote_page": pages["quote"]}
 
 
-def judge_change(old, new, client, settings, usage):
+def same_score(old, new):
+    """Last year's score, if the two texts are the same apart from dates. If not, None.
+
+    Asked twice about the same words, the model can say 3 one time and 4 the next.
+    That would look like the risk changed when the company did not touch a word.
+    """
+    if not old.get("score") or _no_years(_all_text(old)) != _no_years(_all_text(new)):
+        return None
+    page = _on_one_page(old["score"]["quote"], new["parts"])
+    return None if page is None else {**old["score"], "quote_page": page}
+
+
+def judge_change(old, new, client, settings, usage, refused=None):
     """Better or worse, in one sentence. None if either quote is not real."""
     data = {
         "name": new["name"],
@@ -251,8 +294,9 @@ def judge_change(old, new, client, settings, usage):
             "this_year": "\n\n".join(p["text"] for p in new["parts"]),
         },
     }
-    reply = model.ask(client, settings, CHANGE_RULES, data, Change, usage)
-    pages = _on_one_page(reply.old_quote, old["parts"]), _on_one_page(reply.new_quote, new["parts"])
-    if None in pages:
+    places = {"old_quote": old["parts"], "new_quote": new["parts"]}
+    proven = _ask_for_proof(client, settings, CHANGE_RULES, data, Change, usage, places, refused)
+    if proven is None:
         return None
-    return {**reply.model_dump(), "old_quote_page": pages[0], "new_quote_page": pages[1]}
+    reply, pages = proven
+    return {**reply.model_dump(), "old_quote_page": pages["old_quote"], "new_quote_page": pages["new_quote"]}

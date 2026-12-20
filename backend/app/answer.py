@@ -13,11 +13,16 @@ from . import model
 
 NOT_FOUND = "I could not find that in this report."
 
-RULES = """You answer questions about one company's annual report.
+# One skipped word is enough for the checker to refuse a quote, so the model is told exactly how to copy.
+QUOTE_RULE = """- A quote is one unbroken piece of the text, copied word for word, 6 to 30 words long.
+  It may start or stop in the middle of a sentence. Never skip words, join two pieces,
+  change a word or write "...". A short quote is better than a long one."""
+
+RULES = f"""You answer questions about one company's annual report.
 - Use only the passages you are given. Do not use anything you already know.
 - Split the answer into short claims. Each claim is one plain sentence.
 - Every claim needs at least one citation: the page number of the passage, and a quote.
-- A quote is copied exactly from that passage, word for word, between 6 and 30 words long.
+{QUOTE_RULE}
 - If the passages do not answer the question, set found to false and give no claims.
 - Never guess. Saying that it is not there is a good answer."""
 

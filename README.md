@@ -11,7 +11,7 @@ Deal Risk Reader lines up two years of reports, finds every business risk the co
 - **28 named risks** in Loblaw's 2025 annual report. 1 is new, 5 changed, 4 have small edits, and 18 match last year word for word.
 - **123 out of 123.** A second PDF reader checked every name, page and sentence in the comparison, and agreed every time.
 - **No quote, no claim.** When the AI writes an answer, code looks for its quote on the page it cites. If the words are not there, the claim is thrown away.
-- **Not done yet:** the AI answers are built and tested with a stand in, but not measured with a real model. More below.
+- **Not done yet:** the AI answers work on real Azure, but I have not measured how often they are right. More below.
 
 ## Try it
 
@@ -81,7 +81,7 @@ This shows that the text and the pages are right. It is one company, and I have 
 
 ### The answers
 
-Not measured yet. The scoring script is ready. It needs two things from me: Azure keys, and at least 30 questions whose answers I found in the PDF myself. If an AI wrote the questions, the score would mean nothing. When it is done, the table goes here, good or bad.
+Not measured yet. The scoring script is ready. It needs at least 30 questions whose answers I found in the PDF myself. If an AI wrote the questions, the score would mean nothing. When it is done, the table goes here, good or bad.
 
 ## What did not work
 
@@ -89,15 +89,18 @@ Not measured yet. The scoring script is ready. It needs two things from me: Azur
 - **Some page numbers were off by one.** When a paragraph ran onto the next page, all its sentences got the first page. Now each sentence keeps the page it starts on.
 - **A gap inside a word looked like an edit.** The PDF stores "As a" as "A s a" in one place. Now spaces do not count when two sentences are compared.
 
-I found all three by reading the results next to the PDF. Each one has a test now.
+- **The AI skipped words when it copied.** In the first run on real Azure, the checker refused the quotes in 20 of 60 AI results. I told the model exactly how to copy, and gave it one second chance. In the next run 55 of 60 were right on the first try and all 60 in the end. All 5 refused quotes in that run used "..." to skip words. The check itself did not get easier. That is one run of each, so the numbers will move a little. `scripts/build.py` prints them.
+- **The same words got two different scores.** "Franchisee Relationships" did not change a word, and the AI gave it 3 for one year and 4 for the next. Now a risk with the same text keeps its score.
+
+Each one has a test now.
 
 ## What it cannot do yet
 
 - **One company.** The risk pages for each report are typed in by hand in `backend/app/reports.json`.
 - **It needs bold names.** Reports that hide their risks in long paragraphs would need the AI to find them.
 - **"New" means new in this report.** Loblaw says the list is only a part of its risks, and that the full list is in another filing.
-- **A real quote can still be used badly.** The check proves the words are on the page. It does not prove that the claim follows from them.
-- **The Azure parts have not run with real keys yet.** Document Intelligence, AI Search, Azure OpenAI, Azure SQL and App Service are all written. The tests use stand ins for the first three. The SQL code is only tested on a local file.
+- **A real quote can still be used badly.** The check proves the words are on the page. It does not prove that the claim follows from them. One example: Loblaw took out a hopeful sentence about the environment, and the AI called that change "better".
+- **It is not hosted yet.** Document Intelligence, AI Search and Azure OpenAI run for real, from my laptop. The code for Azure SQL and App Service is written but has not run on Azure.
 
 This is a reading aid, not investment advice. It is not connected to Loblaw.
 

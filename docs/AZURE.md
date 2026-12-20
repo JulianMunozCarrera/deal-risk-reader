@@ -9,9 +9,11 @@ In the portal, open **Cost Management**, then **Budgets**, and add a budget of $
 
 ### 2. Azure OpenAI
 1. Create an Azure OpenAI resource.
-2. Deploy one small chat model and one embedding model. I planned on `gpt-5.4-mini` and `text-embedding-3-small`. Check [the retirement dates](https://learn.microsoft.com/azure/foundry/concepts/model-lifecycle-retirement) first, because models get switched off.
+2. Deploy one small chat model and one embedding model. I use `gpt-4.1-mini`, named `chat`, and `text-embedding-3-small`, named `embed`. Microsoft retires `gpt-4.1-mini` on April 14, 2027, so it has to be swapped before then. Only the deployment changes, not the code. Check [the retirement dates](https://learn.microsoft.com/azure/foundry/concepts/model-lifecycle-retirement) first.
 3. Copy the endpoint, one key, and the two names you gave the deployments into `.env`.
 4. Copy the prices for your models from the pricing page into `PRICE_CHAT_IN`, `PRICE_CHAT_OUT` and `PRICE_EMBED`. Without them the app shows no cost, so it never shows a wrong one.
+
+**On a student account:** only about five regions are allowed, and the list is different for everyone. Find yours in the portal under Policy, Assignments, "Allowed resource deployment regions". Newer models had a quota of zero for me. `gpt-4.1-mini` worked.
 
 If it says "insufficient quota", try another region, then another small model, then ask for more quota.
 

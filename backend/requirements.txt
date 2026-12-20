@@ -6,7 +6,7 @@ openai>=2.0
 azure-search-documents>=11.6
 azure-ai-documentintelligence>=1.0.2
 azure-core>=1.30
-mssql-python>=1.0
+mssql-python>=1.0; sys_platform == "linux"
 numpy>=1.26
 scipy>=1.13
 pypdf>=5.0
