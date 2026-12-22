@@ -81,7 +81,7 @@ This shows that the text and the pages are right. It is one company, and I have 
 
 ### The answers
 
-Not measured yet. The scoring script is ready. It needs at least 30 questions whose answers I found in the PDF myself. If an AI wrote the questions, the score would mean nothing. When it is done, the table goes here, good or bad.
+Not measured yet. The scoring script is ready. It needs 30 questions with the right answers. Claude drafted the questions from the reports, so they may be easier than what a real reader would ask. Claude also checks the app's answers against the PDF. So the score is a first check, not independent proof. A person has not graded it yet. When it is done, the table goes here, good or bad.
 
 ## What did not work
 
@@ -156,7 +156,7 @@ The tests need no keys and no downloads. The ones I like most:
 
 ## How AI tools were used
 
-I planned this project phase by phase, and Claude wrote most of the code from that plan. The plan is in [PLAN.md](PLAN.md). The test questions will be written and graded by me.
+I planned this project phase by phase, and Claude wrote most of the code from that plan. Claude also drafted the 30 test questions and checks the answers.
 
 ## Credits
 
