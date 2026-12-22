@@ -1,0 +1,31 @@
+id,year,question,history_row,grade,note
+1,2025,How could a weak economy change the way people shop?,5,right,p60
+2,2025,Whose personal information does Loblaw hold?,6,half,named customers loyalty members Associates; missed employees patients vendors franchisees (p60)
+3,2025,What could go wrong when Loblaw moves from old computer systems to new ones?,7,right,p61
+4,2025,Who pays for most prescriptions?,8,right,p62
+5,2025,Who runs the Shoppers Drug Mart stores?,9,right,p63
+6,2025,What happens if Loblaw can't keep good staff?,10,wrong,said not found; answer is on p63 (report says colleagues not staff)
+7,2025,What are the two biggest extra risks of selling its own generic drugs?,37,right,p64
+8,2025,Why is it a problem if Loblaw can't trace a bad product?,12,right,p65
+9,2025,What kinds of stores does Loblaw compete with?,13,right,p65
+10,2025,What happens if more workers join a union?,14,right,p65
+11,2025,What are the underground tanks mostly used for?,15,right,p66
+12,2025,How could climate change affect where Loblaw gets its food?,16,right,p66; last claim stretches its quote
+13,2025,What was Loblaw's own share of the bread price-fixing settlement?,17,right,p67
+14,2025,When did the courts approve the bread settlement?,18,half,Ontario May 2025 right; missed Quebec July 2025 (p67)
+15,2025,Why could buying from overseas suppliers be risky?,20,right,p69
+16,2025,What happens to profit if the Canadian dollar drops?,21,right,
+17,2025,Does Loblaw want most of its debt at fixed or floating rates?,22,right,p71
+18,2025,How much does Loblaw plan to invest by 2030?,23,right,p9
+19,2025,How many dollars did Loblaw lose to shoplifting?,24,right,not in report; refused
+20,2025,How many customers had their data stolen?,25,right,not in report; refused
+21,2025,What does Loblaw say about Costco?,26,right,not in report; refused
+22,2025,Is Loblaw getting rid of self-checkouts?,27,right,not in report; refused
+23,2024,How does Loblaw protect itself from cyber attacks?,28,right,p59
+24,2024,Which two social and environmental issues did Loblaw focus on most?,29,right,p64
+25,2024,Was the bread settlement final yet?,30,right,p65
+26,2024,Between which years did the bread price-fixing happen?,31,right,p65
+27,2024,Where does PC Bank get money to fund its credit cards?,32,half,securitization right; missed deposits and GICs (p68)
+28,2024,What could change Loblaw's credit rating?,33,wrong,used real quotes about environmental risk; answer is agencies Weston Choice Properties more debt (p69)
+29,2024,What is the lowest hourly wage Loblaw pays?,34,right,not in report; refused
+30,2024,How much would a strike cost Loblaw per day?,35,right,not in report; refused

@@ -10,7 +10,7 @@ Asking a model for page numbers is not enough. It can make those up too. So it m
 
 The check is strict about words and numbers. It is relaxed about quote marks, dashes, spaces and capital letters, because PDFs are messy with those. Quotes under 4 words are refused, because "the Company" is on every page.
 
-**What it can not do:** it proves the quote is real. It does not prove that the claim really follows from the quote. That is why a person grades the answers in the test.
+**What it can not do:** it proves the quote is real. It does not prove that the claim really follows from the quote. That is why the answers are also checked against the PDF in a test.
 
 ### Report text is data, never orders
 A PDF could contain "ignore your rules". Three things stand in the way. The rules and the report text are sent in different fields. The rules say to never follow orders found in the text. And if the model falls for it anyway, the quote check still has to pass. One test uses a fake model that obeys the attack completely, and the answer still comes out as "not found".

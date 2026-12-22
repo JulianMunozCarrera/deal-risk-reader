@@ -1,4 +1,4 @@
-"""Scores the system on questions a person wrote. See eval/README.md.
+"""Scores the system on questions whose answers a person looked up. See eval/README.md.
 
 python eval/run_eval.py            ask every question with every kind of search
 python eval/run_eval.py --grade    after filling in the "right" column

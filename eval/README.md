@@ -1,6 +1,6 @@
 # How to score the system
 
-The test questions have to be written by a person who read the PDF. If an AI writes the questions and the answers, the test only shows that the AI agrees with itself.
+The best answer key comes from a person who read the PDF. For Loblaw, Claude drafted the questions and checks the answers against the PDF, so that score is a first check and not independent proof.
 
 1. Copy `questions.template.jsonl` to `questions.jsonl`.
 2. Write at least 30 questions, one on each line. Find every answer in the PDF yourself and write down the PDF page (the number the viewer shows, not the one printed on the page).
