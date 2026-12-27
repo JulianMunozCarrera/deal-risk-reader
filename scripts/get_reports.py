@@ -1,9 +1,4 @@
-"""Download the two annual reports. Needs nothing but Python.
-
-    python3 scripts/get_reports.py
-
-The reports belong to Loblaw, so they are not stored in this repo.
-"""
+# Download the two annual reports
 
 import pathlib
 import ssl
@@ -22,8 +17,8 @@ REPORTS = {
 }
 
 
+# Download one file, use curl if SSL fails
 def fetch(url):
-    """Get one file. If Python can not check certificates, use curl instead."""
     agent = "Mozilla/5.0 (student project)"
     try:
         request = urllib.request.Request(url, headers={"User-Agent": agent})

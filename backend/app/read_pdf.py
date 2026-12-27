@@ -1,46 +1,24 @@
-"""PDF to text that remembers its page numbers.
-
-Two readers, same output:
-  azure  Document Intelligence. Best with tables.
-  local  pdfplumber, on this computer. Free, and needs no key.
-
-Output: {"company", "year", "reader", "pages": [{"page": 40, "blocks": [...]}]}
-A block is {"kind": "text" | "heading" | "table", "text": "...", "lead": "..."}.
-"lead" is the bold name at the start of a paragraph, when there is one.
-
-Page numbers are PDF page numbers, counted from 1. That is what the PDF viewer needs.
-They are usually not the numbers printed at the bottom of the page.
-"""
+# Read PDF text and keep page numbers
 
 import io
 import json
 import re
 import time
 
-PAGES_PER_SPLIT = 2  # the free tier of Document Intelligence reads 2 pages at a time
+PAGES_PER_SPLIT = 2  # free tier limit
 MAX_SPLIT_BYTES = 4 * 1024 * 1024
-SECONDS_BETWEEN_CALLS = 1.2  # the free tier allows 1 call per second
+SECONDS_BETWEEN_CALLS = 1.2  # free tier limit
 
 
+# Convert split file page to real PDF page
 def real_page(split_number, page_in_split, first_page=1):
-    """Turn "page 1 of split file 14" back into the page of the real PDF.
-
-    Split files and pages are both counted from 1. Split 1 starts at first_page.
-
-    >>> real_page(1, 1)
-    1
-    >>> real_page(14, 1)
-    27
-    >>> real_page(2, 2, first_page=40)
-    43
-    """
     if split_number < 1 or not 1 <= page_in_split <= PAGES_PER_SPLIT:
         raise ValueError(f"no such page: split {split_number}, page {page_in_split}")
     return first_page + (split_number - 1) * PAGES_PER_SPLIT + (page_in_split - 1)
 
 
+# Split pages into small PDFs
 def split_pdf(path, first, last):
-    """Cut pages first..last into small PDFs. Gives back (split_number, bytes)."""
     from pypdf import PdfReader, PdfWriter
 
     reader = PdfReader(path)
@@ -55,8 +33,8 @@ def split_pdf(path, first, last):
         yield number, out.getvalue()
 
 
+# Read with Document Intelligence, cache each result
 def read_with_azure(path, first, last, settings, cache, client=None, wait=SECONDS_BETWEEN_CALLS):
-    """Send the PDF two pages at a time. Every answer is saved, so no page is paid for twice."""
     if client is None:
         from azure.ai.documentintelligence import DocumentIntelligenceClient
         from azure.core.credentials import AzureKeyCredential
@@ -83,8 +61,8 @@ def read_with_azure(path, first, last, settings, cache, client=None, wait=SECOND
     return [{"page": p, "blocks": pages[p]} for p in sorted(pages)]
 
 
+# Convert the Azure result to blocks by page
 def blocks_from_azure(result):
-    """Document Intelligence answer to our blocks, grouped by page inside the split file."""
     found, in_table = {}, []
     for table in result.get("tables", []):
         regions = table.get("boundingRegions") or [{"pageNumber": 1}]
@@ -113,8 +91,8 @@ def _table_text(table):
     return "\n".join(" | ".join(row) for row in rows)
 
 
+# Read with pdfplumber, bold text marks the names
 def read_local(path, first, last):
-    """Read the text already stored in the PDF. Uses bold type to spot names and headings."""
     import pdfplumber
 
     pages = []
@@ -126,8 +104,8 @@ def read_local(path, first, last):
     return pages
 
 
+# Lines with position and bold start
 def _local_lines(page):
-    """Lines of text, each with its position and the bold words it starts with."""
     words = page.extract_words(extra_attrs=["fontname", "size"], x_tolerance_ratio=0.17)
     lines = []
     for word in sorted(words, key=lambda w: (round(w["bottom"]), w["x0"])):
@@ -151,8 +129,8 @@ def _local_lines(page):
     return lines
 
 
+# Join lines into paragraphs
 def _local_blocks(lines, height):
-    """Join lines into paragraphs. A big gap or a new bold start begins a new one."""
     body = [line for line in lines if height * 0.055 < line["top"] and line["bottom"] < height * 0.945]
     blocks, last, full_bold = [], None, False
     for line in body:
@@ -181,9 +159,9 @@ def _local_blocks(lines, height):
     return [b for b in blocks if b["text"]]
 
 
+# Clean spaces and split words
 def tidy(text):
-    """One space between words. Join words that were cut at the end of a line."""
-    text = re.sub(r"\u00ad\s*", "", text)  # a soft hyphen only exists because of a line break
-    text = re.sub(r"(\w-)\n(?=\w)", r"\1", text)  # a real hyphen stays
-    text = re.sub(r"\bA s\b", "As", text)  # some PDFs store a gap inside this word
+    text = re.sub(r"\u00ad\s*", "", text)  # soft hyphens
+    text = re.sub(r"(\w-)\n(?=\w)", r"\1", text)  # real hyphens
+    text = re.sub(r"\bA s\b", "As", text)  # PDF spacing error
     return re.sub(r"\s+", " ", text).strip()

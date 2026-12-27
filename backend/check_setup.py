@@ -1,7 +1,4 @@
-"""One tiny call to each Azure service. Prints OK, or what to fix. Never prints a key.
-
-python backend/check_setup.py
-"""
+# Test each Azure service
 
 import io
 import sys
@@ -32,8 +29,8 @@ def check_search(settings):
     return None
 
 
+# Send one test page
 def check_docintel(settings):
-    """Sends one tiny page. It uses 1 of the 500 free pages of the month."""
     if not settings.has_docintel:
         return "not set up in .env yet"
     from azure.ai.documentintelligence import DocumentIntelligenceClient

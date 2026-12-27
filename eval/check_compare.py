@@ -1,11 +1,4 @@
-"""Checks the year over year comparison with a second PDF reader.
-
-    python eval/check_compare.py
-
-The comparison was made with pdfplumber. Here pypdf reads the same pages again. Then we
-ask simple yes or no questions about every label and every sentence the app would show.
-Spaces are ignored, because the two readers do not always put them in the same place.
-"""
+# Check the comparison with a second PDF reader
 
 import json
 import pathlib

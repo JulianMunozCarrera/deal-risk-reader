@@ -1,9 +1,9 @@
-// Finds where a quote sits on a PDF page, so we can mark it.
+// Find a quote on a PDF page
 
 export type Item = { str: string };
 export type Span = { item: number; from: number; to: number };
 
-// Letters and digits only. PDFs and quotes often disagree about spaces and dashes.
+// Keep letters and digits only
 const keep = /[\p{L}\p{N}]/u;
 
 export function findQuote(items: Item[], quote: string): Span[] {
@@ -22,7 +22,7 @@ export function findQuote(items: Item[], quote: string): Span[] {
   let start = page.indexOf(wanted);
   let length = wanted.length;
   if (start < 0) {
-    // The sentence may run onto the next page. Mark the part that is on this one.
+    // Mark only the part on this page
     length = Math.min(40, wanted.length);
     start = page.indexOf(wanted.slice(0, length));
     if (start < 0) return [];

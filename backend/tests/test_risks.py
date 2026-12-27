@@ -112,8 +112,8 @@ def test_score_with_a_fake_quote_is_thrown_away(settings):
     assert scored["quote_page"] == 3 and scored["seriousness"] == 3
 
 
+# First quote is wrong, second is exact
 def test_a_refused_quote_gets_one_second_chance(settings):
-    """The first quote skips the middle of the sentence. The second one is exact."""
     debt = risk("Debt", 3, "We owe a lot of money to our banks, which in turn could hurt our results.")
     make = lambda quote: risks.Score(type="debt", seriousness="3", reason="It owes money.", quote=quote)  # noqa: E731
     skipped, exact = "We owe a lot of money, which in turn could hurt", "which in turn could hurt our results"
@@ -122,7 +122,7 @@ def test_a_refused_quote_gets_one_second_chance(settings):
     assert risks.score_risk(debt, client, settings, usage, refused)["quote"] == exact
     assert refused == [{"name": "Debt", "quote": skipped}]
     assert usage.tokens_in == 200, "both calls are paid for, so both are counted"
-    # The refused quote is never put in the instructions
+    # refused quote stays out of the instructions
     assert skipped not in client.sent[1]["instructions"]
 
     client = FakeClient(make(skipped))

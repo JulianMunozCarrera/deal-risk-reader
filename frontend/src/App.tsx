@@ -3,7 +3,7 @@ import { ask, DEMO, getComparison, getInfo, getScorecard, type Comparison, type 
 import { redline } from "./redline";
 import type { Target } from "./PdfPane";
 
-// The PDF code is big, so it loads on its own. The demo has no PDF and leaves it out.
+// Load the PDF viewer only when needed
 const PdfPane = import.meta.env.MODE === "demo" ? null : lazy(() => import("./PdfPane"));
 
 type Open = (target: Target) => void;
@@ -67,7 +67,7 @@ export default function App() {
                 </a>
               </span>
             ))}
-            . Student project by Julian Munoz, not connected to {newest.company}. <a href="https://github.com/JulianMunozCarrera/deal-risk-reader">Code</a>
+            . Not connected to {newest.company}. <a href="https://github.com/JulianMunozCarrera/deal-risk-reader">Code</a>
           </p>
         </footer>
       </main>

@@ -1,11 +1,11 @@
-// Word by word difference between two sentences, like the redline a lawyer reads.
+// Word by word difference between two sentences
 
 export type Piece = { kind: "same" | "out" | "in"; text: string };
 
 export function redline(before: string, after: string): Piece[] {
   const a = before.split(/\s+/).filter(Boolean);
   const b = after.split(/\s+/).filter(Boolean);
-  // best[i][j] is how many words the rest of a and the rest of b have in common
+  // Longest common words from i and j
   const best = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--)
     for (let j = b.length - 1; j >= 0; j--)

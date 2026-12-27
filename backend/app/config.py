@@ -1,4 +1,4 @@
-"""Reads settings from .env. Nothing else in the project touches the environment."""
+# Settings from .env
 
 import os
 import pathlib
@@ -25,7 +25,7 @@ def _count(name, default):
 
 @dataclass(frozen=True)
 class Settings:
-    # repr is off for the keys, so printing the settings can never print a key
+    # repr=False hides the keys when printing
     openai_endpoint: str = _text("AZURE_OPENAI_ENDPOINT")
     openai_key: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_KEY", "").strip(), repr=False)
     chat: str = _text("AZURE_OPENAI_CHAT_DEPLOYMENT")
@@ -55,8 +55,8 @@ class Settings:
         return bool(self.docintel_endpoint and self.docintel_key)
 
 
+# Azure OpenAI client
 def openai_client(settings):
-    """Azure OpenAI through its v1 address. The normal OpenAI client works with it."""
     from openai import OpenAI
 
     base = settings.openai_endpoint.rstrip("/") + "/openai/v1/"

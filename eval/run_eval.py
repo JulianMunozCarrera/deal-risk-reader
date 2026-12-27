@@ -1,8 +1,4 @@
-"""Scores the system on questions whose answers a person looked up. See eval/README.md.
-
-python eval/run_eval.py            ask every question with every kind of search
-python eval/run_eval.py --grade    after filling in the "right" column
-"""
+# Score the answers, see eval/README.md
 
 import argparse
 import csv
@@ -59,13 +55,13 @@ def ask_all(questions, kinds, search, client, settings, top=5):
                     "dollars": usage.dollars(settings),
                 }
                 if not q["pages"]:
-                    row["right"] = "n" if result["found"] else "y"  # this one needs no person
+                    row["right"] = "n" if result["found"] else "y"  # graded by code
             rows.append(row)
     return rows
 
 
+# Percent correct, dash if empty
 def percent(values):
-    """Percent of yes answers, or a dash when there is nothing to count."""
     values = [v for v in values if v not in ("", None)]
     return f"{100 * sum(int(v) for v in values) / len(values):.0f}% ({len(values)})" if values else "-"
 
@@ -75,8 +71,8 @@ def average(values, shape):
     return shape.format(sum(values) / len(values)) if values else "-"
 
 
+# Results table, one column per search type
 def table(rows):
-    """One column for each kind of search. The number in brackets is how many were counted."""
     kinds = list(dict.fromkeys(r["kind"] for r in rows))
     groups = {k: [r for r in rows if r["kind"] == k] for k in kinds}
 
@@ -105,7 +101,7 @@ def table(rows):
 
 
 def main():
-    options = argparse.ArgumentParser(description=__doc__)
+    options = argparse.ArgumentParser(description="Score the answers")
     options.add_argument("--grade", action="store_true")
     if options.parse_args().grade:
         with SHEET.open(newline="") as file:

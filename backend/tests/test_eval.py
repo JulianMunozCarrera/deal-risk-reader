@@ -50,7 +50,7 @@ def test_scores_are_counted_right(settings):
     rows = run_eval.ask_all(QUESTIONS, ["keyword"], LocalSearch(CHUNKS), FakeClient(reply), settings)
     assert [r["right_page_found"] for r in rows] == [1, 0, ""]
     assert [r["cited_right_page"] for r in rows] == [1, 0, ""]
-    assert rows[2]["right"] == "y"  # it said "not found", and that was correct
+    assert rows[2]["right"] == "y"  # correct "not found"
     rows[0]["right"], rows[1]["right"] = "y", "n"
     made = run_eval.table(rows)
     assert "| Right page in the top 5 | 50% (2) |" in made

@@ -1,9 +1,4 @@
-"""Asks for the three Azure keys and saves them in .env. Never shows them on the screen.
-
-    python3 scripts/set_keys.py
-
-Press Enter on an empty line to keep the key that is already saved.
-"""
+# Save the Azure keys in .env without showing them
 
 import getpass
 import pathlib
@@ -16,8 +11,8 @@ KEYS = {
 }
 
 
+# Update one line in .env
 def put(text, name, value):
-    """Change one line of the file and leave every other line alone."""
     lines = text.splitlines()
     for number, line in enumerate(lines):
         if line.startswith(f"{name}="):
@@ -38,7 +33,7 @@ def main():
             text = put(text, name, value)
             print(f"   saved ({len(value)} characters)")
     ENV.write_text(text)
-    ENV.chmod(0o600)  # only you can open it
+    ENV.chmod(0o600)  # owner only
     print("\nDone. The keys are in .env, which never goes to GitHub.")
 
 

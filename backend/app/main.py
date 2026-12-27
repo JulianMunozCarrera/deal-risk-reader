@@ -1,4 +1,4 @@
-"""The API. Every answer that costs money goes through the limits first."""
+# API routes
 
 import logging
 import time
@@ -45,8 +45,8 @@ async def start(app):
 app = FastAPI(title="Deal Risk Reader", lifespan=start, docs_url="/api/docs", openapi_url="/api/openapi.json")
 
 
+# Visitor IP, last in the list because the start can be faked
 def visitor(request):
-    """App Service adds the real address at the END of this list. The start can be faked."""
     forwarded = request.headers.get("x-forwarded-for", "")
     last = forwarded.split(",")[-1].strip()
     return last.rsplit(":", 1)[0] if last.count(":") == 1 else last or request.client.host
@@ -56,9 +56,9 @@ def same_question(a, b):
     return " ".join(a.lower().split()).rstrip(" ?") == " ".join(b.lower().split()).rstrip(" ?")
 
 
+# Data for the page
 @app.get("/api/info")
 def info(request: Request):
-    """What the page needs to draw itself."""
     return {
         "reports": [{k: r[k] for k in ("company", "year", "url")} for r in store.reports()],
         "can_answer": request.app.state.client is not None,
@@ -76,7 +76,7 @@ def ask(body: Question, request: Request):
         raise HTTPException(503, "The reports are not loaded yet. Run scripts/build.py first.")
 
     if state.client is None:
-        # No key: be useful and honest. Show the closest pieces, and no made up answer.
+        # No key, show the closest passages
         found = state.search.search(body.question, "keyword", 5, body.year)
         return {"mode": "passages", "passages": found, "found": bool(found), "claims": [], "dropped": 0}
 
@@ -117,9 +117,9 @@ def compare():
     return found
 
 
+# Serve a report PDF from the fixed list
 @app.get("/api/pdf/{year}")
 def pdf(year: int):
-    """Only files from our own list. The visitor never names a file."""
     report = next((r for r in store.reports() if r["year"] == year), None)
     path = DATA / "reports" / report["file"] if report else None
     if path is None or not path.exists():

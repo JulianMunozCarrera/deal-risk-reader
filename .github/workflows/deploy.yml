@@ -1,5 +1,4 @@
-# Puts the app on Azure App Service, but only after the tests pass on main.
-# It does nothing until AZURE_WEBAPP_NAME is set in the repo settings. See docs/AZURE.md.
+# Deploy to Azure after the tests pass, see docs/AZURE.md
 name: deploy
 on:
   workflow_run:

@@ -1,14 +1,4 @@
-"""The special part: the list of risks, and what changed since last year.
-
-There are two layers.
-
-Layer 1 needs no AI. The report already names its risks in bold. We match the names
-between two years, then compare the text sentence by sentence. This is exact. It can
-say WHAT changed, with both pages, but not what it means.
-
-Layer 2 asks the model what it means: what type of risk, how serious, better or worse.
-Its quotes go through the same checker as the answers do.
-"""
+# List risks and compare two years
 
 import difflib
 import math
@@ -24,15 +14,15 @@ from . import model
 from .answer import QUOTE_RULE, plain, quote_is_real
 from .search import words
 
-SAME_RISK = 0.45  # below this, two texts are about different risks
-SAME_SENTENCE = 0.82  # above this, a sentence was reworded, not replaced
+SAME_RISK = 0.45  # minimum to match two risks
+SAME_SENTENCE = 0.82  # minimum to count as reworded
 
 
-# Layer 1: no AI
+# Comparison, no AI
 
 
+# All named risks between two headings
 def list_risks(report, start, end):
-    """Every named risk between two headings, in the order the company printed them."""
     risks, open_risk, inside, done = [], None, False, False
     for page in report["pages"]:
         for block in page["blocks"]:
@@ -43,8 +33,7 @@ def list_risks(report, start, end):
                 inside = True
                 continue
             if block["kind"] == "heading":
-                # A section title closes the risk above it. Without this, the
-                # introduction of the next section sticks to the wrong risk.
+                # A section title ends the current risk
                 open_risk = None
             if not inside or block["kind"] == "heading":
                 continue
@@ -60,8 +49,8 @@ def list_risks(report, start, end):
     return risks
 
 
+# Sentences with their start page
 def sentences(risk):
-    """The sentences of one risk, each with the page it starts on."""
     found = []
     for text, starts in _join_pages(risk["parts"]):
         at = 0
@@ -74,11 +63,8 @@ def sentences(risk):
     return found
 
 
+# Join paragraphs split across pages
 def _join_pages(parts):
-    """A paragraph that runs onto the next page comes back as two parts. Join them.
-
-    Gives back (text, [(where in the text a page starts, page number), ...]).
-    """
     joined = []
     for part in parts:
         if joined:
@@ -91,16 +77,16 @@ def _join_pages(parts):
     return joined
 
 
+# Cosine similarity of word counts
 def _closeness(a, b):
-    """How much two texts share, from 0 to 1. Cosine of word counts."""
     one, two = Counter(words(a)), Counter(words(b))
     shared = sum(one[w] * two[w] for w in one)
     size = math.sqrt(sum(v * v for v in one.values()) * sum(v * v for v in two.values()))
     return shared / size if size else 0.0
 
 
+# Match risks by name, then by similar text
 def match_risks(old, new):
-    """Pair up last year's risks with this year's. Same name first, then similar text."""
     pairs, left_old, left_new = [], list(old), list(new)
     for risk in new:
         twin = next((o for o in left_old if plain(o["name"]) == plain(risk["name"])), None)
@@ -109,7 +95,7 @@ def match_risks(old, new):
             left_old.remove(twin)
             left_new.remove(risk)
     if left_old and left_new:
-        # Try every pairing at once and keep the best set, so one risk is never used twice
+        # Best match, each risk used once
         table = np.array([[_closeness(_all_text(o), _all_text(n)) for n in left_new] for o in left_old])
         rows, cols = linear_sum_assignment(-table)
         good = [(left_old[r], left_new[c]) for r, c in zip(rows, cols) if table[r, c] >= SAME_RISK]
@@ -123,16 +109,13 @@ def _all_text(risk):
     return " ".join([risk["name"], *(p["text"] for p in risk["parts"])])
 
 
+# Ignore years and spaces
 def _no_years(text):
-    """A report always moves its own dates forward. That is not a change in risk.
-
-    Spaces are ignored too, because some PDFs store "As a" as "A s a".
-    """
     return re.sub(r"\s", "", re.sub(r"\b(19|20)\d\d\b", "YEAR", plain(text)))
 
 
+# Added, removed and reworded sentences
 def changed_sentences(old, new):
-    """Which sentences were added, removed or reworded."""
     before, after = sentences(old), sentences(new)
     keys_before, keys_after = [_no_years(s["text"]) for s in before], [_no_years(s["text"]) for s in after]
     count_before, count_after = Counter(keys_before), Counter(keys_after)
@@ -162,14 +145,8 @@ def changed_sentences(old, new):
     return {"added": added, "removed": removed, "reworded": reworded, "new_text_percent": 100 * moved / total}
 
 
+# One row per risk: new, gone, changed, reworded or same
 def compare(old_risks, new_risks):
-    """One row for each risk, with a page from each year.
-
-    new, gone   only in one of the two reports
-    changed     whole sentences were added or removed
-    reworded    the same sentences with small edits
-    same        not one word is different, apart from dates
-    """
     pairs, gone, new = match_risks(old_risks, new_risks)
     rows = []
     for old, now in pairs:
@@ -197,12 +174,12 @@ def _nothing(added=(), removed=()):
     return {"added": list(added), "removed": list(removed), "reworded": [], "new_text_percent": 100.0}
 
 
-# Layer 2: the model
+# AI scoring
 
 
 class Score(BaseModel):
     type: Literal["market", "legal", "climate", "cyber", "debt", "operations"]
-    # Azure does not support number limits here, so the model picks from a list of words
+    # Azure does not support number limits here
     seriousness: Literal["1", "2", "3", "4", "5"]
     reason: str
     quote: str
@@ -229,24 +206,19 @@ CHANGE_RULES = f"""You compare how a company describes the same risk in two annu
 - old_quote and new_quote: the words in each year's text that show the change.
 {QUOTE_RULE}"""
 
-# The refused quote is not repeated here. It came from the report, so it is data, not an order.
+# Do not repeat the refused quote, it is report text
 TRY_AGAIN = """
 Your last try was refused, because a quote was not in the text word for word.
 Copy a shorter piece this time, 6 to 15 words, straight from the text."""
 
 
+# Page of the quote, or None
 def _on_one_page(quote, parts):
-    """The page a quote is on, or None."""
     return next((p["page"] for p in parts if quote_is_real(quote, p["text"])), None)
 
 
+# Ask the model, retry once if a quote fails
 def _ask_for_proof(client, settings, rules, data, shape, usage, places, refused):
-    """Ask, check every quote, and give the model one second chance.
-
-    places: {name of the quote field: the parts of the report it must come from}.
-    Gives back (reply, {field: page}), or None if a quote is still not real.
-    The checker never gets easier. Refused quotes go in the refused list, so we can read them.
-    """
     for rule in (rules, rules + TRY_AGAIN):
         reply = model.ask(client, settings, rule, data, shape, usage)
         pages = {field: _on_one_page(getattr(reply, field), parts) for field, parts in places.items()}
@@ -261,8 +233,8 @@ def _ask_for_proof(client, settings, rules, data, shape, usage, places, refused)
     return None
 
 
+# Risk type and level, None if the quote fails
 def score_risk(risk, client, settings, usage, refused=None):
-    """Type, seriousness and reason for one risk. None if the quote is not real."""
     data = {"name": risk["name"], "text": "\n\n".join(p["text"] for p in risk["parts"])}
     proven = _ask_for_proof(
         client, settings, SCORE_RULES, data, Score, usage, {"quote": risk["parts"]}, refused
@@ -273,20 +245,16 @@ def score_risk(risk, client, settings, usage, refused=None):
     return {**reply.model_dump(), "seriousness": int(reply.seriousness), "quote_page": pages["quote"]}
 
 
+# Reuse last year's score if the text is the same
 def same_score(old, new):
-    """Last year's score, if the two texts are the same apart from dates. If not, None.
-
-    Asked twice about the same words, the model can say 3 one time and 4 the next.
-    That would look like the risk changed when the company did not touch a word.
-    """
     if not old.get("score") or _no_years(_all_text(old)) != _no_years(_all_text(new)):
         return None
     page = _on_one_page(old["score"]["quote"], new["parts"])
     return None if page is None else {**old["score"], "quote_page": page}
 
 
+# Better or worse, None if a quote fails
 def judge_change(old, new, client, settings, usage, refused=None):
-    """Better or worse, in one sentence. None if either quote is not real."""
     data = {
         "name": new["name"],
         "text": {

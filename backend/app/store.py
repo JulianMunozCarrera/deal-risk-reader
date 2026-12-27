@@ -1,4 +1,4 @@
-"""Loads what scripts/build.py made: report text, pieces, embeddings, risks and comparison."""
+# Load the saved data
 
 import json
 
@@ -24,8 +24,8 @@ def save(name, value):
     (OUT / name).write_text(json.dumps(value, ensure_ascii=False, indent=1))
 
 
+# Azure AI Search, or local search without keys
 def searcher(settings):
-    """Azure AI Search when it is set up. If not, the same thing in memory."""
     if settings.has_search and settings.has_openai:
         return AzureSearch(settings)
     chunks = load("chunks.json")

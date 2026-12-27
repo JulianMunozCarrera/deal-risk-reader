@@ -1,12 +1,4 @@
-"""Turn the PDFs into everything the app needs. Saves to data/out.
-
-    python scripts/build.py            free: reads the text on this computer
-    python scripts/build.py --azure    risk pages go through Document Intelligence,
-                                       then embeddings, AI Search and the AI scorecard
-
-The pages and embeddings from Azure are saved, so running it again does not pay for them again.
-The scorecard is asked again each time. That costs about one or two cents.
-"""
+# Build the data, add --azure for the AI steps
 
 import argparse
 import hashlib
@@ -25,13 +17,8 @@ from app.config import DATA, Settings, openai_client  # noqa: E402
 from app.read_pdf import read_local, read_with_azure  # noqa: E402
 
 
+# Local text for the risks, Azure text for search
 def read(report, settings, azure):
-    """Gives back two versions of the report.
-
-    plain   always read on this computer. The risks and the comparison come from this one,
-            because it can see bold names, and the result is the same with or without Azure.
-    best    for search and answers. With Azure, Document Intelligence reads the risk pages.
-    """
     path = DATA / "reports" / report["file"]
     if not path.exists():
         raise SystemExit(f"Missing {path.name}. Run python3 scripts/get_reports.py first.")
@@ -50,8 +37,8 @@ def read(report, settings, azure):
     return {**about, "pages": plain}, {**about, "pages": [pages[n] for n in sorted(pages)]}
 
 
+# Embeddings, reused if nothing changed
 def get_vectors(chunks, settings, client, usage):
-    """One list of numbers for each piece. Paid for again only if the text or the model changed."""
     path = store.OUT / "vectors.npy"
     made_from = {"model": settings.embed, "texts": [f"{c['section']}\n{c['text']}" for c in chunks]}
     mark = hashlib.sha256(json.dumps(made_from).encode()).hexdigest()
@@ -63,8 +50,8 @@ def get_vectors(chunks, settings, client, usage):
     return vectors
 
 
+# Score each risk with the model
 def ai_layer(old, new, rows, settings, client, usage):
-    """Scorecard and better or worse. One short call for each risk, two if a quote was refused."""
     refused, total, first_try, proven = [], 0, 0, 0
 
     def count(result, before):
@@ -107,7 +94,7 @@ def ai_layer(old, new, rows, settings, client, usage):
 
 
 def main():
-    options = argparse.ArgumentParser(description=__doc__)
+    options = argparse.ArgumentParser(description="Build the data for the app")
     options.add_argument("--azure", action="store_true", help="use the Azure services (costs a little)")
     azure = options.parse_args().azure
     settings = Settings()

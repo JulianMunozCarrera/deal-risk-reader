@@ -1,9 +1,4 @@
-"""Saves every question: answer, pages, time and cost.
-
-Uses Azure SQL when there is a connection string, and a small local file when not.
-Values are always sent apart from the SQL text (the ? marks), so a question can
-never turn into a command.
-"""
+# Save questions to Azure SQL or a local file
 
 import json
 import sqlite3

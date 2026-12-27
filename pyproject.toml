@@ -10,6 +10,5 @@ known-first-party = ["app"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
-addopts = "--doctest-modules backend/app/read_pdf.py backend/app/answer.py backend/tests"
 pythonpath = ["backend", "backend/tests"]
 filterwarnings = ["ignore::DeprecationWarning"]

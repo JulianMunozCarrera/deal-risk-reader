@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// "demo" builds the free version for GitHub Pages: no server, saved results only.
+// Demo build for GitHub Pages
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
   base: "./",

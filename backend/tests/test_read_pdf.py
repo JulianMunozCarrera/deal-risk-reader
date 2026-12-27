@@ -49,9 +49,8 @@ def test_split_sizes(five_pages):
     assert sizes == [2, 2, 1]
 
 
+# Fake Document Intelligence
 class FakeAzure:
-    """Answers like Document Intelligence, by reading the small PDF it was sent."""
-
     def __init__(self):
         self.calls = 0
 
@@ -72,7 +71,7 @@ def test_azure_reader_puts_pages_back_and_never_pays_twice(five_pages, tmp_path,
     client = FakeAzure()
     for _ in range(2):
         pages = read_with_azure(five_pages, 2, 5, settings, tmp_path / "cache", client, wait=0)
-    assert client.calls == 2  # four pages, two at a time, and nothing on the second run
+    assert client.calls == 2  # 2 calls, then cached
     assert [p["page"] for p in pages] == [2, 3, 4, 5]
     for page in pages:
         assert f"page number {page['page']}" in page["blocks"][0]["text"]

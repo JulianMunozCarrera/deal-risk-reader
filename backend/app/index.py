@@ -1,8 +1,8 @@
-"""Puts the pieces and their embeddings into Azure AI Search."""
+# Upload pieces to Azure AI Search
 
 
+# Create the search index
 def make_index(settings, size):
-    """Create the index. Running it twice is safe."""
     from azure.core.credentials import AzureKeyCredential
     from azure.search.documents.indexes import SearchIndexClient
     from azure.search.documents.indexes.models import (

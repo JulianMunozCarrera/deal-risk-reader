@@ -8,8 +8,8 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 
+# Build a small test PDF
 def make_pdf(path, pages):
-    """A small PDF. Each page is a list of ("heading" | "risk" | "text", words...)."""
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
@@ -30,9 +30,8 @@ def make_pdf(path, pages):
     return path
 
 
+# Fake Azure OpenAI client
 class FakeClient:
-    """Stands in for Azure OpenAI. Gives the answer we choose and remembers what it was sent."""
-
     def __init__(self, reply=None, size=8):
         self.reply, self.size, self.sent = reply, size, []
         self.responses = types.SimpleNamespace(parse=self._parse)

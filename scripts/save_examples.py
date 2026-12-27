@@ -1,8 +1,4 @@
-"""Answer a few questions once and save the answers. The site then shows them for free,
-even when the daily limit is used up.
-
-    python scripts/save_examples.py        (calls Azure, costs a little)
-"""
+# Save answers for the example questions
 
 import pathlib
 import sys

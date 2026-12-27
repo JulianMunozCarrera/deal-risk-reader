@@ -1,12 +1,4 @@
-"""Finds the best pieces for a question. Three kinds of search:
-
-  keyword  finds the same words. Good for names and exact terms.
-  vector   finds the same meaning, even with other words. Needs embeddings.
-  hybrid   runs both and mixes the two ranked lists.
-
-There are two engines with the same behaviour. Azure AI Search is the real one.
-LocalSearch does the same job in memory, for tests and for running without keys.
-"""
+# Keyword, vector and hybrid search
 
 import math
 import re
@@ -21,8 +13,8 @@ COMMON = set(
 )
 
 
+# Lowercase words without common ones
 def words(text):
-    """Lower case words, without very common ones. Plurals lose their s."""
     found = re.findall(r"[a-z0-9]+", text.lower())
     return [
         w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
@@ -31,12 +23,8 @@ def words(text):
     ]
 
 
+# Reciprocal rank fusion
 def mix(ranked_lists, k=60):
-    """Reciprocal rank fusion. A piece gets 1 / (k + place) points from each list.
-
-    It only looks at places, not scores, because keyword and vector scores
-    are on different scales and can not be added. Azure does the same.
-    """
     points = defaultdict(float)
     for ranked in ranked_lists:
         for place, item in enumerate(ranked, start=1):
@@ -60,8 +48,8 @@ class LocalSearch:
     def kinds(self):
         return KINDS if self.vectors is not None else ("keyword",)
 
+    # BM25 search
     def _keyword(self, question, allowed, k1=1.2, b=0.75):
-        """BM25. Rare words count more. Long pieces do not win just by being long."""
         scores = {}
         for i in allowed:
             total = 0.0

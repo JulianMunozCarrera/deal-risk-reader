@@ -1,7 +1,4 @@
-"""Real calls to Azure OpenAI. Skipped unless you ask for them, because they cost a little.
-
-LIVE=1 python -m pytest backend/tests/test_live.py
-"""
+# Real Azure tests, run with LIVE=1
 
 import os
 

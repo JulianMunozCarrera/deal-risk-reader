@@ -80,7 +80,7 @@ def test_visitor_limit_then_examples_still_work(site):
     codes = [ask(browser, f"can hackers attack {n}").status_code for n in range(4)]
     assert codes == [200, 200, 200, 429]
     assert ask(browser, " what about FIRE ").json()["saved"] is True
-    assert len(state.client.sent) == 3  # the example and the blocked one cost nothing
+    assert len(state.client.sent) == 3  # example and blocked question are free
 
 
 def test_daily_limit_counts_everybody(site):

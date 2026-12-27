@@ -28,7 +28,7 @@ export default function PdfPane({ reports, target, onMove, onClose }: Props) {
     );
     return () => {
       stop = true;
-      setDoc(null); // a closed file can not be read again
+      setDoc(null); // clear the closed file
       void task.destroy();
     };
   }, [target.year]);
@@ -45,7 +45,7 @@ export default function PdfPane({ reports, target, onMove, onClose }: Props) {
       const natural = page.getViewport({ scale: 1 });
       const view = page.getViewport({ scale: frame.current.clientWidth / natural.width });
       const sharp = Math.min(window.devicePixelRatio || 1, 2);
-      // Draw on a fresh canvas, then copy. Two drawings can never fight over the same one.
+      // Draw on a new canvas, then copy
       const draft = document.createElement("canvas");
       draft.width = Math.floor(view.width * sharp);
       draft.height = Math.floor(view.height * sharp);
@@ -123,7 +123,7 @@ export default function PdfPane({ reports, target, onMove, onClose }: Props) {
             .
           </p>
         )}
-        {/* This stays on the page after a failure, so the next click can try again. */}
+        {/* Keep visible after an error to allow a retry */}
         <div className="paper" hidden={state === "failed"} ref={frame} aria-busy={state === "loading"}>
             <canvas ref={canvas} role="img" aria-label={`${report?.company} ${target.year} report, page ${target.page}`} />
             {marks.map((m, i) => (

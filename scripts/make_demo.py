@@ -1,11 +1,4 @@
-"""Make the small saved files for the free demo page (GitHub Pages, no server).
-
-    python scripts/make_demo.py
-    cd frontend && npm run build:demo
-
-Only the changed sentences, the names of the risks and the page numbers go online.
-The text of the reports does not. Page links open the PDF on the company's own site.
-"""
+# Build the demo data
 
 import json
 import pathlib

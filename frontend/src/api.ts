@@ -1,4 +1,4 @@
-// Talks to the server. In the demo there is no server, so it reads saved files instead.
+// API calls, or saved files in the demo
 
 export const DEMO = import.meta.env.MODE === "demo";
 
