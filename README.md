@@ -162,4 +162,3 @@ The tests need no keys or downloads. Some of what they cover:
 
 - Reports: [Loblaw Companies Limited](https://www.loblaw.ca/), 2024 and 2025 annual reports. They are not stored in this repo.
 - Reciprocal rank fusion: Cormack, Clarke and Buettcher (2009)
-- Claude (Anthropic)
