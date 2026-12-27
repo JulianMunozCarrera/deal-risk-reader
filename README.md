@@ -158,11 +158,8 @@ The tests need no keys or downloads. Some of what they cover:
 | `frontend/src/` | The page, the redline and the PDF viewer |
 | `eval/` | Checks and scores. [How to score it](eval/README.md) |
 
-## How AI tools were used
-
-I planned this project phase by phase, and Claude wrote most of the code from that plan. Claude also drafted the 30 test questions and checks the answers.
-
 ## Credits
 
 - Reports: [Loblaw Companies Limited](https://www.loblaw.ca/), 2024 and 2025 annual reports. They are not stored in this repo.
 - Reciprocal rank fusion: Cormack, Clarke and Buettcher (2009)
+- Claude (Anthropic)

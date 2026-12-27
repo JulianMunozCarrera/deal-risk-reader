@@ -58,7 +58,6 @@ export default function App() {
         {tab === "risks" && <Risks info={info} open={open} />}
         <footer>
           <p>
-            This is a reading aid, not investment advice. It only shows what a company chose to write. The full reports are on the company's site:{" "}
             {info.reports.map((r, i) => (
               <span key={r.year}>
                 {i > 0 && ", "}

@@ -1,3 +1,5 @@
+<!-- Just a setup guide for the AI half of the app (covers which azure services to create, which keys go in .env, etc.) -->
+
 # Setting up Azure
 
 The app runs without any of this. Azure adds written answers, vector and hybrid search, better reading of tables, the AI scorecard, and a place to host it.

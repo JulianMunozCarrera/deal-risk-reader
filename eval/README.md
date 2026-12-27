@@ -1,3 +1,5 @@
+<!-- Just explains how the 30 question test works -->
+
 # How to score the system
 
 The best answer key comes from a person who read the PDF. For Loblaw, Claude drafted the questions and checks the answers against the PDF, so that score is a first check and not independent proof.
